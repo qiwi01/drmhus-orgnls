@@ -20,3 +20,15 @@ alter table public.orders enable row level security;
 
 create index if not exists orders_reference_idx on public.orders (reference);
 create index if not exists orders_created_at_idx on public.orders (created_at desc);
+
+-- Website settings (single row) — hero images, tagline, store info.
+create table if not exists public.site_settings (
+  id         integer primary key default 1 check (id = 1),
+  data       jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.site_settings (id, data) values (1, '{}'::jsonb)
+on conflict (id) do nothing;
+
+alter table public.site_settings enable row level security;

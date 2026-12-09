@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { DEFAULT_SETTINGS, getSettings, type WebsiteSettings } from '@/lib/admin';
+import { DEFAULT_SETTINGS, type WebsiteSettings } from '@/lib/admin';
 
 type Product = { id: string; name: string; price: number; image: string; description: string; stock: number; sizes: string[]; tag: string };
 const products: Product[] = [
@@ -60,7 +60,10 @@ export default function Home() {
   }, [cart]);
 
   useEffect(() => {
-    try { setSettingsState(getSettings()); } catch { /* ignore */ }
+    fetch('/api/settings')
+      .then((r) => r.json())
+      .then((d) => { if (d && typeof d === 'object' && !d.error) setSettingsState(d as WebsiteSettings); })
+      .catch(() => { /* keep defaults */ });
   }, []);
 
   useEffect(() => {

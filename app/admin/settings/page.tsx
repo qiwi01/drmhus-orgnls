@@ -1,13 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminHeader } from '@/components/admin/AdminHeader';
-import { changeAdminPassword, getSettings, setSettings } from '@/lib/admin';
+import { changeAdminPassword, DEFAULT_SETTINGS, getAdminPassword, type WebsiteSettings } from '@/lib/admin';
 
 type Notice = { type: 'success' | 'error'; text: string } | null;
 
 export default function SettingsPage() {
-  const [settings] = useState(() => getSettings());
+  const [settings, setSettingsState] = useState<WebsiteSettings>(DEFAULT_SETTINGS);
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then((r) => r.json())
+      .then((d) => { if (d && typeof d === 'object' && !d.error) setSettingsState(d as WebsiteSettings); })
+      .catch(() => { /* keep defaults */ });
+  }, []);
 
   const [tagline, setTagline] = useState(settings.tagline);
   const [heroImages, setHeroImages] = useState<string[]>(settings.heroImages || []);
@@ -18,23 +25,56 @@ export default function SettingsPage() {
   const [contactEmail, setContactEmail] = useState(settings.email);
   const [infoMsg, setInfoMsg] = useState<Notice>(null);
 
+  useEffect(() => {
+    setTagline(settings.tagline);
+    setHeroImages(settings.heroImages || []);
+    setBrandName(settings.brandName);
+    setContactEmail(settings.email);
+  }, [settings]);
+
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
   const [pwMsg, setPwMsg] = useState<Notice>(null);
 
-  const saveStoreInfo = (e: React.FormEvent) => {
+  const saveStoreInfo = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSettings({ brandName: brandName.trim(), email: contactEmail.trim() });
-    setInfoMsg({ type: 'success', text: 'Store details saved.' });
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': getAdminPassword() },
+        body: JSON.stringify({ brandName: brandName.trim(), email: contactEmail.trim() }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setInfoMsg({ type: 'error', text: res.status === 401 ? 'Wrong admin password.' : d.error || 'Could not save.' });
+        return;
+      }
+      setInfoMsg({ type: 'success', text: 'Store details saved.' });
+    } catch {
+      setInfoMsg({ type: 'error', text: 'Could not save. Please try again.' });
+    }
   };
 
-  const saveHero = (e: React.FormEvent) => {
+  const saveHero = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = heroImages.map((s) => s.trim()).filter(Boolean);
-    setSettings({ tagline: tagline.trim(), heroImages: cleaned });
-    setHeroImages(cleaned);
-    setHeroMsg({ type: 'success', text: 'Hero saved.' });
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': getAdminPassword() },
+        body: JSON.stringify({ tagline: tagline.trim(), heroImages: cleaned }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setHeroMsg({ type: 'error', text: res.status === 401 ? 'Wrong admin password.' : d.error || 'Could not save hero.' });
+        return;
+      }
+      setHeroImages(cleaned);
+      setHeroMsg({ type: 'success', text: 'Hero saved.' });
+    } catch {
+      setHeroMsg({ type: 'error', text: 'Could not save hero. Please try again.' });
+    }
   };
 
   const addImage = () => {

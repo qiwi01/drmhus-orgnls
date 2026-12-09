@@ -187,7 +187,7 @@ export function setSettings(settings: Partial<WebsiteSettings>): void {
 }
 
 // Password management
-function getAdminPassword(): string {
+export function getAdminPassword(): string {
   try {
     const stored = localStorage.getItem(PASSWORD_KEY);
     if (stored) return stored;
