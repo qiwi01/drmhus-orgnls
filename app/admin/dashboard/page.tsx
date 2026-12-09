@@ -118,6 +118,15 @@ export default function AdminDashboardPage() {
               <span className="admin-nav-icon">📝</span>
               <span className="admin-nav-text">Content Editor</span>
             </button>
+
+            <div className="admin-nav-section">Account</div>
+            <button
+              className="admin-nav-item"
+              onClick={() => handleNavigate('/admin/settings')}
+            >
+              <span className="admin-nav-icon">🔒</span>
+              <span className="admin-nav-text">Change Password</span>
+            </button>
           </div>
         </div>
       </main>

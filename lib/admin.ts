@@ -1,4 +1,4 @@
-import { randomBytes } from 'crypto';
+// No Node-only imports here — this module runs in the browser.
 
 // Types
 export type Product = {
@@ -16,17 +16,8 @@ export type WebsiteSettings = {
   brandName: string;
   tagline: string;
   announcement: string;
-  heroTitle: string;
-  heroSubtitle: string;
-  heroImage: string;
-  heroStamp: string;
-  campaignTitle: string;
-  campaignSubtitle: string;
-  manifestoTitle: string;
-  manifestoText: string;
-  manifestoTagline: string;
+  heroImages: string[];
   newsletterPlaceholder: string;
-  footerNote: string;
   currency: string;
   locale: string;
   email: string;
@@ -42,11 +33,12 @@ export type AdminSession = {
 };
 
 // Constants
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+const DEFAULT_ADMIN_PASSWORD = 'admin123';
 const ADMIN_USERNAME = 'admin';
 const SESSION_KEY = 'drmhus_admin_session';
 const PRODUCTS_KEY = 'drmhus_products';
-const SETTINGS_KEY = 'drmhus_settings';
+const SETTINGS_KEY = 'drmhus_settings_v2';
+const PASSWORD_KEY = 'drmhus_admin_password';
 
 // Default data
 export const DEFAULT_PRODUCTS: Product[] = [
@@ -74,25 +66,29 @@ export const DEFAULT_PRODUCTS: Product[] = [
 
 export const DEFAULT_SETTINGS: WebsiteSettings = {
   brandName: 'DRMHUS ORGNLS.',
-  tagline: 'Built Different',
-  announcement: 'INDEPENDENT STREETWEAR · LAGOS, NIGERIA',
-  heroTitle: 'BUILT DIFFERENT.',
-  heroSubtitle: 'A new standard for everyday wear. Made to move with your own direction.',
-  heroImage: '/campaign/hero-couple.jpg',
-  heroStamp: 'ORIGINAL\nBY DESIGN',
-  campaignTitle: 'MADE FOR THE EVERYDAY.',
-  campaignSubtitle: 'Wear the future. Live forever.',
-  manifestoTitle: 'NOT MADE TO FIT IN. MADE TO BE YOURS.',
-  manifestoText: 'DRMHUS ORGNLS. is about personal expression through everyday uniform. The details speak. You decide what they say.',
-  manifestoTagline: 'INDEPENDENT BY NATURE.',
+  tagline: 'MADE FOR THE REAL ONES.',
+  announcement: 'MADE FOR THE REAL ONES.',
+  heroImages: [
+    '/campaign/hero-couple.jpg',
+    '/campaign/campaign-poster.jpg',
+    '/campaign/campaign-shutter.jpg',
+    '/campaign/campaign-rooftop.jpg',
+    '/campaign/campaign-wall.jpg',
+    '/campaign/campaign-available.jpg',
+  ],
   newsletterPlaceholder: 'YOUR EMAIL ADDRESS',
-  footerNote: 'INDEPENDENT STREETWEAR · NIGERIA',
   email: 'hello@drmhus.example',
   currency: 'NGN',
   locale: 'en-NG',
 };
 
 // Helper functions
+function randomId(byteLength = 16): string {
+  const bytes = new Uint8Array(byteLength);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 function getStoredData<T>(key: string, defaultValue: T): T {
   try {
     const item = localStorage.getItem(key);
@@ -123,7 +119,7 @@ export function createAdminSession(user: {
   avatar: string;
 }): AdminSession {
   const session: AdminSession = {
-    userId: randomBytes(16).toString('hex'),
+    userId: randomId(16),
     username: user.username,
     name: user.name,
     avatar: user.avatar,
@@ -155,7 +151,7 @@ export function addProduct(product: Omit<Product, 'id'>): Product {
   const products = getProducts();
   const newProduct: Product = {
     ...product,
-    id: randomBytes(8).toString('hex'),
+    id: randomId(8),
   };
   setProducts([...products, newProduct]);
   return newProduct;
@@ -180,7 +176,9 @@ export function deleteProduct(id: string): boolean {
 
 // Website settings management
 export function getSettings(): WebsiteSettings {
-  return getStoredData<WebsiteSettings>(SETTINGS_KEY, DEFAULT_SETTINGS);
+  const stored = getStoredData<Partial<WebsiteSettings>>(SETTINGS_KEY, {});
+  const heroImages = stored.heroImages && stored.heroImages.length ? stored.heroImages : DEFAULT_SETTINGS.heroImages;
+  return { ...DEFAULT_SETTINGS, ...stored, heroImages };
 }
 
 export function setSettings(settings: Partial<WebsiteSettings>): void {
@@ -188,9 +186,33 @@ export function setSettings(settings: Partial<WebsiteSettings>): void {
   setStoredData(SETTINGS_KEY, { ...current, ...settings });
 }
 
+// Password management
+function getAdminPassword(): string {
+  try {
+    const stored = localStorage.getItem(PASSWORD_KEY);
+    if (stored) return stored;
+  } catch { /* ignore */ }
+  return process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
+}
+
+export function changeAdminPassword(currentPassword: string, nextPassword: string): { ok: boolean; message: string } {
+  if (currentPassword !== getAdminPassword()) {
+    return { ok: false, message: 'Current password is incorrect.' };
+  }
+  if (!nextPassword || nextPassword.length < 6) {
+    return { ok: false, message: 'New password must be at least 6 characters.' };
+  }
+  try {
+    localStorage.setItem(PASSWORD_KEY, nextPassword);
+    return { ok: true, message: 'Password updated successfully.' };
+  } catch {
+    return { ok: false, message: 'Could not save the new password.' };
+  }
+}
+
 // Login validation
 export function validateAdminLogin(username: string, password: string): boolean {
-  return username === ADMIN_USERNAME && password === ADMIN_PASSWORD;
+  return username === ADMIN_USERNAME && password === getAdminPassword();
 }
 
 // Generate default image if not exists

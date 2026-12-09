@@ -43,6 +43,13 @@ export function AdminHeader() {
         })() : ''}</h1>
       </div>
       <div className="admin-header-right">
+        <button
+          onClick={() => router.push('/admin/settings')}
+          className="admin-change-password-btn"
+          aria-label="Change password"
+        >
+          <span aria-hidden="true">🔒</span> Change Password
+        </button>
         {user && (
           <div className="admin-user-menu">
             <img src={user.avatar} alt={user.name} className="admin-user-avatar" />

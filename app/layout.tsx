@@ -3,8 +3,8 @@ import './globals.css';
 import '../components/admin/admin.css';
 
 export const metadata: Metadata = {
-  title: 'DRMHUS ORGNLS. — Built Different',
-  description: 'Independent streetwear by DRMHUS ORGNLS. Discover the latest pieces.',
+  title: 'DRMHUS ORGNLS. — Made for the Real Ones',
+  description: 'Made for the real ones. Shop the latest DRMHUS ORGNLS. pieces.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
